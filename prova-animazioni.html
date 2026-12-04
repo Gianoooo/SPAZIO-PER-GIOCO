@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova animazioni</title>
+<style>
+:root{--bg:#1d3b2a;--fg:#f3efe6;--card:#fbf8f1;--ink:#1d1b18;--back:#7a2e2e;--ch:min(84px,20dvh);--cw:calc(var(--ch)*.7)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(ellipse at center,#2a5a3d 0%,var(--bg) 75%);color:var(--fg);font:14px/1.3 -apple-system,system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) 6px calc(env(safe-area-inset-left) + 8px)}
+#barra{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{font:inherit;padding:7px 11px;border-radius:9px;border:1px solid #ffffff40;background:#ffffff18;color:var(--fg)}
+button.on{background:#e6b422;color:#1d1b18;border-color:#e6b422;font-weight:700}
+#tav{position:relative;flex:1;min-height:0}
+.p{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600}
+.ven{display:flex}.ven .carta{margin-left:calc(var(--cw)*-.55)}.ven .carta:first-child{margin-left:0}
+.carta{width:var(--cw);height:var(--ch);border-radius:8px;background:var(--card);color:var(--ink);border:4px solid #888;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:calc(var(--ch)*.24);box-shadow:0 2px 6px #0006;position:relative;backface-visibility:hidden}
+.carta small{font-size:calc(var(--ch)*.1);font-weight:500}
+.carta.dorso{background:repeating-linear-gradient(45deg,var(--back),var(--back) 5px,#8c3a3a 5px,#8c3a3a 10px);border-color:#5a1f1f}
+.mini{--ch:min(46px,11dvh)}
+.bott{width:var(--cw);height:var(--ch);border-radius:6px;background:#5a1f1f;box-shadow:2px 2px 0 #3e1414,4px 4px 0 #2c0e0e;display:flex;align-items:center;justify-content:center;font-size:11px}
+#mazzo{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;align-items:center}
+#bris{transform:rotate(90deg);margin-left:calc(var(--cw)*-.35);z-index:0}
+#mz{z-index:1}#mz span{position:absolute;bottom:-18px;font-size:11px;color:var(--fg)}
+#centro{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:0;height:0}
+.vola{position:fixed;z-index:50;pointer-events:none;margin:0}
+#nota{font-size:12px;opacity:.8}
+</style>
+</head>
+<body>
+<div id="barra"><b>Prova animazioni</b>
+  <button id="mA" class="on">A · browser</button><button id="mB">B · GSAP</button>
+  <span style="width:10px"></span>
+  <button id="b1">Giochi una carta</button><button id="b2">Anna gioca</button><button id="b3">Scambio con Bruno</button><button id="b4">Vince la presa</button><button id="b5">Pesca</button>
+  <span id="nota"></span>
+</div>
+<div id="tav">
+  <div class="p" id="pB" style="left:50%;top:2%;transform:translateX(-50%);flex-direction:row;gap:10px">Bruno<div class="ven mini" id="hB"></div><div class="bott mini" id="btB"></div></div>
+  <div class="p" id="pA" style="left:2%;top:30%">Anna<div class="ven mini" id="hA"></div><div class="bott mini" id="btA"></div></div>
+  <div class="p" id="pC" style="right:2%;top:30%">Carla<div class="ven mini" id="hC"></div><div class="bott mini" id="btC"></div></div>
+  <div id="centro"></div>
+  <div id="mazzo"><div class="carta dorso" id="mz"><span id="nm">24</span></div><div class="carta" id="bris" style="border-color:#F2C94C">3<small>👑</small></div></div>
+  <div class="p" id="pT" style="left:50%;bottom:2%;transform:translateX(-50%);flex-direction:row;gap:14px"><div class="bott mini" id="btT"></div><div id="hT" style="display:flex;gap:6px"></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+let modo="A";
+const COL={"✋":"#9B1B1B","🧭":"#FF8C1A","👑":"#F2C94C","⚔️":"#111111","🎭":"#1F3A93","🌙":"#5CE1FF"};
+const fronte=(v,s)=>{const d=document.createElement("div");d.className="carta";d.style.borderColor=COL[s];d.innerHTML=`${v}<small>${s}</small>`;return d};
+const dorso=()=>{const d=document.createElement("div");d.className="carta dorso";return d};
+function stato(){
+  for(const k of "ABC"){const h=$("#h"+k);h.innerHTML="";for(let i=0;i<3;i++)h.append(dorso())}
+  const t=$("#hT");t.innerHTML="";[["Re","👑"],["2","⚔️"],["Pri","🌙"]].forEach(([v,s])=>t.append(fronte(v,s)));
+  document.querySelectorAll(".vola,.giocata").forEach(e=>e.remove());$("#nm").textContent="24";
+}
+stato();
+// posto di arrivo delle carte giocate: davanti a chi gioca, verso il centro
+const davanti={T:[-70,40],A:[-150,0],B:[0,-75],C:[150,0]};
+function punto(el){const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}}
+function centroTav(dx,dy,w,h){const c=$("#centro").getBoundingClientRect();return {x:c.left+dx-w/2,y:c.top+dy-h/2,w,h}}
+// una carta che vola da "da" a "a" (rettangoli), girandosi se "gira"; restituisce una promessa
+function vola(el,da,a,{gira=false,ritardo=0,dur=550,resta=true}={}){
+  const v=el.cloneNode(true);v.style.visibility="visible";v.classList.add("vola");v.style.left=da.x+"px";v.style.top=da.y+"px";v.style.width=da.w+"px";v.style.height=da.h+"px";
+  document.body.append(v);const sx=a.w/da.w,dx=a.x-da.x,dy=a.y-da.y;
+  return new Promise(ok=>{
+    if(modo==="A"){
+      const k=[{transform:`translate(0,0) scale(1) rotateY(${gira?180:0}deg)`},{transform:`translate(${dx}px,${dy}px) scale(${sx}) rotateY(0deg)`}];
+      const an=v.animate(k,{duration:dur,delay:ritardo,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+      an.onfinish=()=>{if(!resta)v.remove();ok(v)};
+    }else{
+      gsap.fromTo(v,{x:0,y:0,scale:1,rotation:gira?-25:0,rotationY:gira?180:0},
+        {x:dx,y:dy,scale:sx,rotation:(Math.random()-.5)*8,rotationY:0,duration:dur/1000*1.15,delay:ritardo/1000,ease:"back.out(1.6)",
+         onComplete:()=>{gsap.fromTo(v,{scale:sx*1.12},{scale:sx,duration:.18,ease:"power2.out"});if(!resta)v.remove();ok(v)}});
+    }
+  });
+}
+// faccia scoperta sopra un dorso che vola: per le carte degli avversari
+const conFaccia=(f)=>{const w=document.createElement("div");w.className="carta";w.innerHTML=f.innerHTML;w.style.borderColor=f.style.borderColor;return w};
+$("#b1").onclick=async()=>{const c=$("#hT .carta");if(!c)return;const da=punto(c);c.style.visibility="hidden";
+  const m=punto($("#mz"));const a=centroTav(...davanti.T,m.w,m.h);const v=await vola(c,da,a);v.classList.add("giocata");c.remove()};
+$("#b2").onclick=async()=>{const c=$("#hA .carta");if(!c)return;const da=punto(c);c.remove();
+  const f=conFaccia(fronte("Reg","🧭"));const m=punto($("#mz"));const a=centroTav(...davanti.A,m.w,m.h);
+  const v=await vola(f,da,a,{gira:true});v.classList.add("giocata")};
+$("#b3").onclick=async()=>{const mia=$("#hT .carta"),sua=$("#hB .carta");if(!mia||!sua)return;const da1=punto(mia),da2=punto(sua);mia.style.visibility="hidden";
+  const p1=vola(mia,da1,da2,{resta:false}),p2=vola(sua,da2,da1,{resta:false,ritardo:120});await Promise.all([p1,p2]);
+  mia.remove();$("#hB").append(dorso());const nuova=fronte("Cav","✋");$("#hT").prepend(nuova);
+  if(modo==="B")gsap.from(nuova,{rotationY:180,duration:.45});else nuova.animate([{transform:"rotateY(180deg)"},{transform:"none"}],{duration:450})};
+$("#b4").onclick=async()=>{const g=[...document.querySelectorAll(".giocata")];if(!g.length)return;const dest=punto($("#btC"));
+  if(modo==="A"){await Promise.all(g.map((v,i)=>new Promise(ok=>{const r=v.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(v).transform);
+      const an=v.animate([{transform:m.toString()},{transform:`translate(${dest.x-parseFloat(v.style.left)}px,${dest.y-parseFloat(v.style.top)}px) scale(.55)`,opacity:.2}],{duration:500,delay:i*90,easing:"ease-in",fill:"both"});an.onfinish=()=>{v.remove();ok()}})))}
+  else{await new Promise(ok=>gsap.to(g,{x:(i,v)=>gsap.getProperty(v,"x")+dest.x-parseFloat(v.style.left),y:(i,v)=>gsap.getProperty(v,"y")+dest.y-parseFloat(v.style.top),scale:.5,rotation:20,opacity:.2,duration:.55,stagger:.09,ease:"power3.in",onComplete:()=>{g.forEach(v=>v.remove());ok()}}))}
+  const b=$("#btC");b.animate?b.animate([{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:300}):0};
+$("#b5").onclick=async()=>{const mz=punto($("#mz"));let n=+$("#nm").textContent;const giri=[["T","#hT"],["A","#hA"],["B","#hB"],["C","#hC"]];
+  for(const [k,h] of giri){if(n<=0)break;const el=$(h);const ref=el.lastElementChild||el;const r=punto(ref);const a={x:r.x+r.w*.5,y:r.y,w:r.w||mz.w,h:r.h||mz.h};
+    $("#nm").textContent=--n;const v=await vola(dorso(),mz,a,{gira:false,dur:380,resta:false});
+    if(k==="T"){const f=fronte("4","🎭");el.append(f);if(modo==="B")gsap.from(f,{rotationY:180,duration:.4});else f.animate([{transform:"rotateY(180deg)"},{transform:"none"}],{duration:400})}else el.append(dorso())}};
+for(const m of "AB")$("#m"+m).onclick=()=>{modo=m;$("#mA").classList.toggle("on",m==="A");$("#mB").classList.toggle("on",m==="B");stato();$("#nota").textContent=m==="B"&&!window.gsap?"GSAP non caricato":""};
+}
+</script>
+</body>
+</html>
