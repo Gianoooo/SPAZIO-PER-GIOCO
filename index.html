@@ -278,6 +278,10 @@ async function esporta(){const s=segnate();if(!s.length){apri('<p>Nessuna partit
   const svuota=()=>{memo("briscola_segnate",[]);apri(`<p>Esportate ${s.length} partite: caricale nel progetto.</p><button id="dopo">Chiudi</button>`);$("#dopo").onclick=()=>{chiudi();infoSegnate()}};
   const dl=window.claude&&window.claude.use?await window.claude.use("downloads").catch(()=>null):null;
   if(dl){try{await dl.save({filename:nome,data:testo});return svuota()}catch(e){}}
+  else{try{const f=new File([testo],nome,{type:"application/json"});  // fuori da claude.ai: condividi (telefono) o scarica (PC)
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:nome});
+    else{const a=el("a");a.href=URL.createObjectURL(f);a.download=nome;document.body.append(a);a.click();a.remove()}
+    return svuota()}catch(e){}}
   // senza download: testo da copiare
   apri(`<h2>Esporta ${s.length} partite</h2><p>Copia il testo e incollalo in un file <b>${esc(nome)}</b>, poi caricalo nel progetto.</p><textarea id="expT" style="width:100%;height:120px" readonly></textarea><p class="riga"><button class="pri" id="cop">Copia</button><button id="fatto">Fatto, svuota</button><button id="dopo">Annulla</button></p>`);
   $("#expT").value=testo;$("#cop").onclick=async()=>{try{await navigator.clipboard.writeText(testo);$("#cop").textContent="Copiato"}catch(e){$("#expT").select()}};
